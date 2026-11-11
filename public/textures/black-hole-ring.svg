@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="560" viewBox="0 0 1200 560" fill="none">
+ <defs>
+  <filter id="mist"><feGaussianBlur stdDeviation="19"/></filter>
+  <filter id="scatter"><feTurbulence type="fractalNoise" baseFrequency=".025 .11" numOctaves="3" seed="12" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="44" xChannelSelector="R" yChannelSelector="G"/></filter>
+  <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff" stop-opacity=".96"/><stop offset=".3" stop-color="#aaa" stop-opacity=".45"/><stop offset=".65" stop-color="#ddd" stop-opacity=".14"/><stop offset="1" stop-color="#fff" stop-opacity=".55"/></linearGradient>
+  <radialGradient id="disk"><stop stop-color="#fff" stop-opacity=".8"/><stop offset=".5" stop-color="#aaa" stop-opacity=".25"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+  <mask id="hole"><rect width="1200" height="560" fill="white"/><ellipse cx="635" cy="251" rx="216" ry="122" fill="black"/></mask>
+ </defs>
+ <!-- Torn elliptical accretion ring, blurred halo and hard inner silhouette -->
+ <ellipse cx="616" cy="268" rx="400" ry="143" fill="url(#disk)" filter="url(#mist)"/>
+ <ellipse cx="625" cy="253" rx="322" ry="147" transform="rotate(-10 625 253)" stroke="url(#ring)" stroke-width="92" opacity=".6" filter="url(#mist)" mask="url(#hole)"/>
+ <ellipse cx="625" cy="253" rx="320" ry="147" transform="rotate(-10 625 253)" stroke="url(#ring)" stroke-width="50" opacity=".62" filter="url(#scatter)" mask="url(#hole)"/>
+ <ellipse cx="635" cy="251" rx="213" ry="120" fill="#030303"/>
+ <path d="M5 333 C250 310 325 288 414 294 C540 322 804 302 1195 292" stroke="#e6e6e6" stroke-width="26" opacity=".44" filter="url(#mist)"/>
+ <path d="M4 334 C270 327 361 313 446 314 C576 320 807 313 1195 300" stroke="#efefef" stroke-width="5" opacity=".37"/>
+</svg>
