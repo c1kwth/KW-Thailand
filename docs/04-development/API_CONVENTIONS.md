@@ -23,7 +23,7 @@
 | PUT | `/api/users/:id/roles` | `roles:assign` + target policy | Replace approved role set |
 | GET | `/api/audit-logs` | `audit:read` | Restricted audit listing |
 
-Authentication endpoints (Google OIDC callbacks, password login/reset, logout and sessions) are **library-dependent**. Specify after choosing identity implementation; do not create a parallel auth API casually.
+NextAuth.js owns the `/api/auth/*` callbacks and session endpoints. The custom staff login UI is `/login`; password reset and account linking are not implemented. Do not create a parallel auth API casually.
 
 ## Success response sample
 ```json

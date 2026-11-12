@@ -44,6 +44,15 @@ prisma/                         schema and migration history
 ## Identity boundary
 A User is an internal access principal. AuthAccount/PasswordCredential store sign-in identities separately. Future Employee and Agent records are separate domain entities, not automatically auth accounts. Only explicit verified linking is allowed. Keep privileged operations on server and audit them.
 
+## Authentication implementation (selected 2026-11-11)
+- NextAuth.js v5 (`next-auth` 5.0.0-beta.32) handles Google OAuth and email/password sign-in; Prisma 6.19.0 connects to the dedicated MySQL database.
+- JWT cookies are limited to eight hours. Protected server routes re-check that the canonical account is still `ACTIVE` in MySQL; do not authorize using UI visibility or stale role claims.
+- Public registration and automatic user creation are disabled. Login accepts only pre-provisioned `ACTIVE` users. Roles remain exactly `SUPER_ADMIN` and `USER`, with `USER` as the database default.
+- Passwords use bcrypt hashes. Credential failures are throttled per normalized email (stored as an HMAC): five failures within 15 minutes trigger a 15-minute lockout. Source-IP throttling awaits verified reverse-proxy behavior.
+- Google sign-in requires a verified Google email and an explicitly pre-linked `auth_accounts` identity belonging to the active user. Matching email alone never creates or links an account; the account-linking/provisioning workflow remains to be implemented.
+- Auth.js identity tables use `identity_users` and `auth_*` names to avoid changing the legacy bootstrap `users` table in `db/init.sql`.
+- Secrets are runtime environment variables. Google is unavailable until OAuth credentials are configured; no secrets belong in the repository.
+
 ## Data boundaries
 One dedicated MySQL database is acceptable for MVP; module tables are logically isolated by schema/model ownership. Use migrations and explicit constraints. No distributed worker, external storage or queue required until a concrete module workflow demands it.
 
@@ -60,4 +69,4 @@ Structured redacted errors, request correlation, secrets outside repository, lea
 - ADR-004 Theme: system preference by default, Light/Dark tokens, decorative grain only.
 
 ## Open decisions
-Auth library, MFA/verification, invitation process, permission granularity, server capabilities, database backup/restoration, audit-retention duration.
+Initial-account provisioning and explicit Google account-linking workflow, MFA/verification, password reset, permission granularity, server capabilities, database backup/restoration, audit-retention duration.

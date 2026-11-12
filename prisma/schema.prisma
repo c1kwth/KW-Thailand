@@ -1,0 +1,86 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum AccountRole {
+  SUPER_ADMIN
+  USER
+}
+
+enum UserStatus {
+  PENDING
+  ACTIVE
+  DISABLED
+}
+
+model User {
+  id            String      @id @default(cuid()) @db.VarChar(191)
+  name          String?     @db.VarChar(191)
+  email         String      @unique @db.VarChar(320)
+  emailVerified DateTime?   @map("email_verified") @db.DateTime(3)
+  image         String?     @db.VarChar(2048)
+  passwordHash  String?     @map("password_hash") @db.VarChar(255)
+  role          AccountRole @default(USER)
+  status        UserStatus  @default(PENDING)
+  createdAt     DateTime    @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt     DateTime    @updatedAt @map("updated_at") @db.DateTime(3)
+  accounts      Account[]
+  sessions      Session[]
+
+  @@map("identity_users")
+}
+
+model Account {
+  id                String  @id @default(cuid()) @db.VarChar(191)
+  userId            String  @map("user_id") @db.VarChar(191)
+  type              String  @db.VarChar(32)
+  provider          String  @db.VarChar(64)
+  providerAccountId String  @map("provider_account_id") @db.VarChar(191)
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String? @db.VarChar(64)
+  scope             String? @db.Text
+  id_token          String? @db.Text
+  session_state     String? @db.VarChar(191)
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+  @@map("auth_accounts")
+}
+
+model Session {
+  id           String   @id @default(cuid()) @db.VarChar(191)
+  sessionToken String   @unique @map("session_token") @db.VarChar(191)
+  userId       String   @map("user_id") @db.VarChar(191)
+  expires      DateTime @db.DateTime(3)
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("auth_sessions")
+}
+
+model VerificationToken {
+  identifier String   @db.VarChar(320)
+  token      String   @unique @db.VarChar(191)
+  expires    DateTime @db.DateTime(3)
+
+  @@unique([identifier, token])
+  @@map("auth_verification_tokens")
+}
+
+model CredentialLoginThrottle {
+  emailHash       String    @id @map("email_hash") @db.Char(64)
+  failedAttempts  Int       @default(0) @map("failed_attempts") @db.UnsignedInt
+  windowStartedAt DateTime  @default(now()) @map("window_started_at") @db.DateTime(3)
+  lockedUntil     DateTime? @map("locked_until") @db.DateTime(3)
+
+  @@index([windowStartedAt])
+  @@map("credential_login_throttles")
+}
