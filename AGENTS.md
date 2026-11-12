@@ -218,7 +218,7 @@ Before nontrivial edits, inspect current references, call sites, tests and relat
 21. Shared UI and Theme Implementation Guardrails
 These rules reinforce, rather than replace, docs/02-design/DESIGN_SYSTEM.md:
 - Search existing shared components before adding a new Button, Input, Dialog, Table, Card, Select, Form or notification primitive. Prefer variants/composition over duplication.
-- Use semantic tokens from one globals.css; do not hardcode per-module palettes or create competing ThemeProviders.
+- Before styling a route or component, inspect and reuse the semantic tokens in `src/app/globals.css`. Add a shared token there only when no existing token fits. Use Tailwind utilities for local layout, and a colocated CSS Module only when utilities are insufficient. Do not duplicate global rules, hardcode brand colors, or create a second theme-token system.
 - Preserve the Black Hole visual direction: decorative noise/grain/halo only in specified hero/login/empty-state surfaces; keep data tables and forms clear.
 - Verify both themes and system-default behavior when editing tokens, layouts or shared primitives.
 - If referenced assets or ThemeProvider are not yet implemented, record the gap rather than assuming they are functional.
