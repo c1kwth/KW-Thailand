@@ -9,6 +9,7 @@
     "prebuild": "prisma generate",
     "start": "next start",
     "lint": "eslint",
+    "test": "node tests/run-tests.mjs",
     "db:generate": "prisma generate",
     "db:migrate:dev": "prisma migrate dev",
     "db:migrate:deploy": "prisma migrate deploy"

@@ -1,8 +1,7 @@
 import { Suspense } from "react";
-import { ArrowRight, LockKeyhole, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { CredentialsForm } from "@/app/login/credentials-form";
 import { googleSignInEnabled } from "@/auth";
 import { LoginError } from "@/app/login/login-error";
 import {
@@ -10,6 +9,9 @@ import {
   signInWithGoogle,
 } from "@/app/login/actions";
 
+// LEARN: เส้นทาง /login ทำให้ Next router เรียก LoginPage บน server. ไฟล์นี้นำ actions.ts และสถานะ Google จาก src/auth.ts มาสร้าง JSX ส่งให้ Next render เป็นหน้า login.
+// LEARN: ข้อมูลบัญชียังไม่เข้ามาที่หน้านี้. CredentialsForm ฝั่ง browser เป็นผู้รับการพิมพ์ ส่วน Server Action เป็นปลายทางของ FormData เมื่อ submit.
+// LEARN: GoogleMark ถูก LoginPage เรียกผ่าน <GoogleMark /> โดยไม่รับข้อมูล คืน SVG JSX สำหรับตกแต่งปุ่มเท่านั้น ไม่เรียก Google API หรือเปลี่ยนสถานะบัญชี.
 function GoogleMark() {
   return (
     <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5">
@@ -33,117 +35,46 @@ function GoogleMark() {
   );
 }
 
+// LEARN: LoginPage ไม่รับ credentials เป็น parameter และไม่ตรวจรหัสผ่าน. อ่าน googleSignInEnabled เพื่อสร้างปุ่ม แล้วส่ง function reference signInWithCredentials ไปให้ CredentialsForm ไม่ได้เรียก action ระหว่าง render.
 export default function LoginPage() {
+  // LEARN: LoginPage เป็น Server Component จัดหน้าหลัก ส่วน CredentialsForm รับผิดชอบการโต้ตอบใน browser.
   return (
-    <main className="grid min-h-screen bg-background md:grid-cols-2">
-      <section
-        aria-label="Office Workspace"
-        className="bh-surface relative flex min-h-[18rem] flex-col justify-between p-7 sm:p-10 md:min-h-screen md:p-14"
-      >
-        <div aria-hidden="true" className="bh-cosmos" />
-        <div className="bh-content flex items-center gap-3">
-          <div className="grid size-11 place-items-center rounded-xl border border-white/20 bg-white/10 text-sm font-semibold tracking-wide text-white">
-            KW
-          </div>
-          <div>
-            <p className="text-sm font-semibold tracking-wide text-white">
+    <main className="flex min-h-svh items-center justify-center bg-background px-4 py-8">
+      <Card className="w-full max-w-md gap-8 py-8 shadow-sm sm:py-10">
+        <CardHeader className="gap-7 px-6 text-center sm:px-10">
+          <div className="space-y-2">
+            <p className="font-latin text-4xl font-semibold tracking-tighter">
+              KW
+              <span className="ml-1 align-top text-sm font-medium tracking-normal">
+                th
+              </span>
+            </p>
+            <p className="font-latin text-xs font-medium tracking-wide text-muted-foreground">
               KW Thailand
             </p>
-            <p className="text-xs text-white/60">Office Workspace</p>
-          </div>
-        </div>
-
-        <div className="bh-content max-w-xl py-10 md:py-0">
-          <p className="bh-eyebrow mb-5">A focused place to work</p>
-          <h2 className="bh-display text-4xl text-white sm:text-5xl md:text-6xl">
-            One workspace.
-            <br />
-            Clear focus.
-          </h2>
-          <p className="mt-6 max-w-md text-sm leading-7 text-white/70 sm:text-base">
-            พื้นที่ทำงานภายในสำหรับทีม KW Thailand รวมการเข้าถึงเครื่องมือและข้อมูลที่จำเป็นไว้ในที่เดียว
-          </p>
-        </div>
-
-        <div className="bh-content flex items-center gap-2 text-xs text-white/55">
-          <ShieldCheck aria-hidden="true" className="size-4" />
-          <span>ระบบสำหรับพนักงานที่ได้รับอนุมัติเท่านั้น</span>
-        </div>
-      </section>
-
-      <section className="flex min-h-[calc(100vh-18rem)] items-center justify-center px-5 py-12 sm:px-10 md:min-h-screen md:px-12">
-        <div className="w-full max-w-md">
-          <div className="mb-8 md:hidden">
-            <p className="text-sm font-semibold">KW Thailand</p>
-            <p className="text-xs text-muted-foreground">Office Workspace</p>
           </div>
 
-          <div className="mb-8">
-            <p className="overline text-muted-foreground">Staff access</p>
-            <h1 className="mt-3 text-3xl">เข้าสู่ระบบ</h1>
+          <div>
+            <h1 className="text-2xl">เข้าสู่ Office Workspace</h1>
             <p className="mt-2 text-sm text-muted-foreground">
-              ลงชื่อเข้าใช้ด้วยบัญชีพนักงานที่ได้รับอนุมัติ
+              ใช้บัญชีพนักงานเพื่อเข้าใช้งาน
             </p>
           </div>
-
+        </CardHeader>
+        <CardContent className="px-6 sm:px-10">
+          {/* LEARN: Suspense ครอบ LoginError ซึ่งอ่าน query ของ URL ใน browser โดยไม่บังคับให้ทั้งหน้าเป็น Client Component. */}
           <Suspense fallback={null}>
             <LoginError />
           </Suspense>
 
-          <form action={signInWithCredentials} className="space-y-5">
-            <div className="space-y-2">
-              <Label htmlFor="email">อีเมลบริษัท</Label>
-              <Input
-                id="email"
-                name="email"
-                type="email"
-                autoComplete="username"
-                autoCapitalize="none"
-                spellCheck={false}
-                required
-                maxLength={320}
-                placeholder="name@company.com"
-                className="h-11 bg-card px-3"
-              />
-            </div>
-
-            <div className="space-y-2">
-              <div className="flex items-center justify-between gap-3">
-                <Label htmlFor="password">รหัสผ่าน</Label>
-                <LockKeyhole
-                  aria-hidden="true"
-                  className="size-4 text-muted-foreground"
-                />
-              </div>
-              <Input
-                id="password"
-                name="password"
-                type="password"
-                autoComplete="current-password"
-                required
-                maxLength={1024}
-                className="h-11 bg-card px-3"
-              />
-            </div>
-
-            <Button type="submit" className="h-11 w-full justify-between px-4">
-              <span>เข้าสู่ระบบด้วยอีเมล</span>
-              <ArrowRight aria-hidden="true" />
-            </Button>
-          </form>
-
-          <div className="my-6 flex items-center gap-4">
-            <div className="h-px flex-1 bg-border" />
-            <span className="text-xs text-muted-foreground">หรือ</span>
-            <div className="h-px flex-1 bg-border" />
-          </div>
-
+          {/* LEARN: server อ่านการตั้งค่า Google แล้วส่งเพียงสถานะเปิดใช้และ action ให้ UI ไม่ส่งค่าลับของ provider. */}
           <form action={signInWithGoogle}>
             <Button
               type="submit"
               variant="outline"
               disabled={!googleSignInEnabled}
-              className="h-11 w-full gap-3 bg-card"
+              aria-describedby={!googleSignInEnabled ? "google-config-hint" : undefined}
+              className="h-11 w-full gap-3"
             >
               <GoogleMark />
               <span>เข้าสู่ระบบด้วย Google</span>
@@ -151,18 +82,30 @@ export default function LoginPage() {
           </form>
 
           {!googleSignInEnabled ? (
-            <p className="mt-2 text-center text-xs text-muted-foreground">
-              Google Sign-In ยังไม่พร้อมใช้งาน
+            <p
+              id="google-config-hint"
+              className="mt-2 text-center text-xs text-muted-foreground"
+            >
+              ยังไม่ได้ตั้งค่า Google Sign-In โปรดใช้อีเมลและรหัสผ่าน
             </p>
           ) : null}
 
-          <p className="mt-8 text-center text-xs leading-6 text-muted-foreground">
-            ไม่มีบัญชีหรือเข้าใช้งานไม่ได้? โปรดติดต่อผู้ดูแลระบบ
+          <div className="my-6 flex items-center gap-4">
+            <div className="h-px flex-1 bg-border" />
+            <span className="text-xs text-muted-foreground">หรือใช้อีเมล</span>
+            <div className="h-px flex-1 bg-border" />
+          </div>
+
+          {/* LEARN: prop นี้ส่งตัวอ้างอิง Server Action ที่มีอยู่ ไม่ใช่ข้อมูลบัญชี ฟอร์มจึงเรียกงานยืนยันตัวตนฝั่ง server ได้. */}
+          <CredentialsForm signInAction={signInWithCredentials} />
+
+          <p className="mt-7 border-t border-border pt-5 text-center text-xs leading-6 text-muted-foreground">
+            สำหรับพนักงานที่ได้รับอนุมัติเท่านั้น
             <br />
-            ไม่มีการเปิดสมัครสมาชิกด้วยตนเอง
+            หากเข้าใช้งานไม่ได้ โปรดติดต่อผู้ดูแลระบบ
           </p>
-        </div>
-      </section>
+        </CardContent>
+      </Card>
     </main>
   );
 }

@@ -66,7 +66,7 @@ Structured redacted errors, request correlation, secrets outside repository, lea
 - ADR-001 Modular monolith vs microservices: prefer simple single deployable for MVP.
 - ADR-002 MySQL + Prisma: chosen DB, proposed ORM; verify runtime/adapter versions.
 - ADR-003 Hybrid auth: separate provider identities, canonical User, secure verified linking.
-- ADR-004 Theme: system preference by default, Light/Dark tokens, decorative grain only.
+- ADR-004 Theme: fixed Dark across the app per explicit user decision on 2026-11-12, applied by the server root layout. Retain existing Light tokens for possible future use; no OS-default selection or switcher in the current UI. Grain remains decorative only.
 
 ## Open decisions
 Initial-account provisioning and explicit Google account-linking workflow, MFA/verification, password reset, permission granularity, server capabilities, database backup/restoration, audit-retention duration.

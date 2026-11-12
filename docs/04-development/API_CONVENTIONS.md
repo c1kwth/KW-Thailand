@@ -1,5 +1,5 @@
 # Office Workspace — API Conventions
-**Version:** 1.0 draft | **Scope:** Workspace Core | **Status:** Contracts proposed, routes not implemented
+**Version:** 1.0 draft | **Scope:** Workspace Core | **Status:** `GET /api/users` implemented; other custom endpoints remain proposed
 
 ## Guidelines
 - Use consistent JSON shapes, HTTP status codes and Zod validation for untrusted inputs.
@@ -14,16 +14,33 @@
 |---|---|---|---|
 | GET | `/api/me` | authenticated | Own profile summary |
 | PATCH | `/api/me` | authenticated | Editable own profile fields |
-| GET | `/api/users` | `users:read` | Paginated user directory |
+| GET | `/api/users` | `users:read` | Implemented read-only paginated user directory |
 | POST | `/api/users` | `users:create` | Provision approved staff |
 | GET | `/api/users/:id` | `users:read` | User detail |
 | PATCH | `/api/users/:id` | `users:update` | Update state/basic fields |
 | POST | `/api/users/:id/deactivate` | `users:deactivate` | Deactivate user |
 | GET | `/api/roles` | `roles:read` | List role definitions |
-| PUT | `/api/users/:id/roles` | `roles:assign` + target policy | Replace approved role set |
+| PUT | `/api/users/:id/roles` | `roles:assign` + target policy | Legacy draft only; multi-role replacement conflicts with the confirmed single-role model and is not implemented |
 | GET | `/api/audit-logs` | `audit:read` | Restricted audit listing |
 
 NextAuth.js owns the `/api/auth/*` callbacks and session endpoints. The custom staff login UI is `/login`; password reset and account linking are not implemented. Do not create a parallel auth API casually.
+
+The confirmed account model has exactly one role per account, `SUPER_ADMIN` or `USER`. Module grants are separate. Do not implement the legacy role-set draft above without replacing its contract and reviewing the mutation policy.
+
+## Read-only user-directory contract
+
+The first user-directory slice implements `GET /api/users` and the `/dashboard/users` page. Creation, edits, role/status changes and deletion are outside this slice. This section defines the implementation contract; verification results belong in the development diary.
+
+- Resolve the current account from the authenticated session and MySQL before parsing directory filters or reading the directory.
+- Missing, deleted, `PENDING` and `DISABLED` requesting accounts receive `401`. An `ACTIVE` `USER` receives `403`. Only an `ACTIVE` `SUPER_ADMIN` may list accounts.
+- Accept `q` (trimmed search, at most 100 characters), `page` (decimal integer 1 through 1000, default 1), and `pageSize` (decimal integer 1 through 100, default 20).
+- Reject duplicate or unknown query keys and invalid numeric forms rather than silently accepting them. Search only account name and email. Use fixed deterministic ordering.
+- Return `{ "success": true, "data": { "items": [], "page": 1, "pageSize": 20, "total": 0 } }` on success. Each item contains only `id`, `name`, `email`, `role` and `status`.
+- Return structured `400` errors for authorized requests with invalid filters. Denied requests remain `401` or `403` even if the filters are invalid.
+- Send `Cache-Control: private, no-store` on JSON responses, including errors. Do not cache account-directory data in a shared cache.
+- Use safe structured `500` responses for unexpected failures, with sanitized diagnostic logging. Never return raw Prisma errors or account credentials.
+
+The active-account restriction applies to the requester. The administrator may see directory entries with any existing account status. No business-module data or grants are included.
 
 ## Success response sample
 ```json

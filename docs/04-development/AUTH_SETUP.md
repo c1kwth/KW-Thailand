@@ -11,6 +11,10 @@
 
 The login UI is at `/login`; the authenticated shell is at `/dashboard`. `db/init.sql` contains a legacy `users` table and is intentionally unchanged. Auth.js uses separate `identity_users` and `auth_*` tables.
 
+An `ACTIVE` `SUPER_ADMIN` can read, search and paginate the user directory at `/dashboard/users` or `GET /api/users`. Each entry point checks the canonical account on the server. This does not implement account creation, editing, deletion, role changes or module grants. See `docs/03-architecture/RBAC_MATRIX.md` and the user-directory contract in `API_CONVENTIONS.md`.
+
+The Login remember-account option is a browser-only, explicit opt-in to remember an email, not a longer-lived authentication session. No password or auth token is stored by this preference. The saved email remains until the user unchecks the option or clears site data. The eight-hour JWT session policy is unchanged. Password visibility is a local UI toggle and starts masked on each page visit.
+
 ## Environment
 
 Copy `.env.example` to `.env`, preserve the existing MySQL values, and replace every placeholder. Do not commit `.env`.
@@ -37,5 +41,5 @@ Google OAuth accounts must also be explicitly linked to that user in `auth_accou
 ## Known limits
 
 - NextAuth v5 is still a beta release; review upgrade notes before changing versions.
-- `docs/03-architecture/RBAC_MATRIX.md` does not exist yet. This login slice checks account status but does not implement module permissions or user administration.
+- `docs/03-architecture/RBAC_MATRIX.md` records the confirmed two-role model and the restricted user-directory policy. Module grants and user-administration mutation workflows remain deferred.
 - Password reset, MFA, account linking UI, IP-based throttling, audit persistence, and production OAuth configuration are not implemented or verified.
