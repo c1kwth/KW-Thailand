@@ -13,20 +13,35 @@ export type UserListItem = {
 };
 
 // LEARN: UserListQuery คือผลที่ parser ตรวจแล้ว q เป็นข้อความ trim ส่วน page/pageSize เป็น number ส่งเข้า repository.list ไม่ใช่ค่าข้อความดิบจาก URL.
-export type UserListQuery = { q: string; page: number; pageSize: number };
+export type UserListQuery = {
+  q: string;
+  role: UserListItem["role"] | null;
+  status: UserListItem["status"] | null;
+  page: number;
+  pageSize: number;
+};
+export type UserDirectorySummary = {
+  scope: "all_accounts";
+  total: number;
+  active: number;
+  pending: number;
+  disabled: number;
+};
 // LEARN: UserListResult เป็นสัญญาผล listUsers ให้ controller ทำ JSON หรือหน้า users ทำตาราง items คือ DTO ส่วน total/page/pageSize เป็น metadata สำหรับแบ่งหน้า ไม่ใช่ Response.
 export type UserListResult = {
   items: UserListItem[];
   page: number;
   pageSize: number;
   total: number;
+  query: Pick<UserListQuery, "q" | "role" | "status">;
+  summary: UserDirectorySummary;
 };
 
-// LEARN: users-server.ts ส่งฟังก์ชันจริงเข้ารูปนี้ ส่วน fixture ส่งฟังก์ชันจำลอง getCurrentActiveUser ไม่มี argument และคืน Promise ของ actor/null ส่วน repository.list รับ Query แล้วคืน items/total.
+// LEARN: users-server.ts ส่งฟังก์ชันจริงเข้ารูปนี้ ส่วน fixture ส่งฟังก์ชันจำลอง getCurrentActiveUser ไม่มี argument และคืน Promise ของ actor/null ส่วน repository.list รับ Query แล้วคืน items/total/summary.
 export type UserDirectoryDependencies = {
   getCurrentActiveUser: () => Promise<UserListItem | null>;
   repository: {
-    list: (query: UserListQuery) => Promise<{ items: UserListItem[]; total: number }>;
+    list: (query: UserListQuery) => Promise<{ items: UserListItem[]; total: number; summary: UserDirectorySummary }>;
   };
 };
 
@@ -57,6 +72,8 @@ function pageNumber(max: number, fallback: string) {
 // LEARN: parseUserListQuery ส่ง object ค่าดิบจาก URL เข้า strict schema นี้ ค่าที่ไม่มีได้ defaults ส่วนค่าที่มีต้องถูกต้อง ผลสำเร็จคืน q ที่ trim และ page/pageSize ตัวเลข ไม่ยอมรับ key เกิน.
 const userListQuerySchema = z.strictObject({
   q: z.string().trim().max(100, "คำค้นหาต้องไม่เกิน 100 ตัวอักษร").default(""),
+  role: z.enum(["SUPER_ADMIN", "USER", ""]).default("").transform((value) => value || null),
+  status: z.enum(["PENDING", "ACTIVE", "DISABLED", ""]).default("").transform((value) => value || null),
   page: pageNumber(1000, "1"),
   pageSize: pageNumber(100, "20"),
 });
@@ -65,7 +82,7 @@ const userListQuerySchema = z.strictObject({
 export function parseUserListQuery(params: URLSearchParams): UserListQuery {
   // LEARN: ตรวจชื่อและค่าซ้ำก่อน Object.fromEntries เพราะการแปลงเป็น object จะทับ key ซ้ำ จากนั้น Zod จำกัดรูปแบบและขนาดการค้นหา.
   const fields: Record<string, string[]> = {};
-  const allowed = new Set(["q", "page", "pageSize"]);
+  const allowed = new Set(["q", "role", "status", "page", "pageSize"]);
   for (const key of params.keys()) {
     if (!allowed.has(key)) fields.query = ["มีพารามิเตอร์ที่ไม่รองรับ"];
     else if (params.getAll(key).length > 1) fields[key] = ["ระบุค่าได้เพียงครั้งเดียว"];
@@ -108,6 +125,12 @@ export function createUserDirectory(dependencies: UserDirectoryDependencies) {
       page: query.page,
       pageSize: query.pageSize,
       total: result.total,
+      query: { q: query.q, role: query.role, status: query.status },
+      summary: {
+        scope: "all_accounts", total: result.summary.total,
+        active: result.summary.active, pending: result.summary.pending,
+        disabled: result.summary.disabled,
+      },
     };
   };
 }

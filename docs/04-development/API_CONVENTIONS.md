@@ -25,7 +25,7 @@
 
 NextAuth.js owns the `/api/auth/*` callbacks and session endpoints. The custom staff login UI is `/login`; password reset and account linking are not implemented. Do not create a parallel auth API casually.
 
-The confirmed account model has exactly one role per account, `SUPER_ADMIN` or `USER`. Module grants are separate. Do not implement the legacy role-set draft above without replacing its contract and reviewing the mutation policy.
+The current implemented account model has exactly one role per account, `SUPER_ADMIN` or `USER`. The accepted three-role target adds `ADMIN`, but its schema and authorization rollout are deferred to a separate complete slice. See `docs/03-architecture/RBAC_MATRIX.md`. Module grants are separate. Do not implement the legacy role-set draft above without replacing its contract and reviewing the mutation policy.
 
 ## Read-only user-directory contract
 
@@ -33,9 +33,10 @@ The first user-directory slice implements `GET /api/users` and the `/dashboard/u
 
 - Resolve the current account from the authenticated session and MySQL before parsing directory filters or reading the directory.
 - Missing, deleted, `PENDING` and `DISABLED` requesting accounts receive `401`. An `ACTIVE` `USER` receives `403`. Only an `ACTIVE` `SUPER_ADMIN` may list accounts.
-- Accept `q` (trimmed search, at most 100 characters), `page` (decimal integer 1 through 1000, default 1), and `pageSize` (decimal integer 1 through 100, default 20).
+- Accept `q` (trimmed search, at most 100 characters), `role` (`SUPER_ADMIN` or `USER`), `status` (`ACTIVE`, `PENDING` or `DISABLED`), `page` (decimal integer 1 through 1000, default 1), and `pageSize` (decimal integer 1 through 100, default 20). Missing or empty role and status normalize to `null`. `ADMIN` is not an implemented filter value.
 - Reject duplicate or unknown query keys and invalid numeric forms rather than silently accepting them. Search only account name and email. Use fixed deterministic ordering.
-- Return `{ "success": true, "data": { "items": [], "page": 1, "pageSize": 20, "total": 0 } }` on success. Each item contains only `id`, `name`, `email`, `role` and `status`.
+- Return `{ "success": true, "data": { "items": [], "page": 1, "pageSize": 20, "total": 0, "query": { "q": "", "role": null, "status": null }, "summary": { "scope": "all_accounts", "total": 0, "active": 0, "pending": 0, "disabled": 0 } } }` on success. Each item contains only `id`, `name`, `email`, `role` and `status`.
+- `total` counts accounts matching all filters. `summary` counts every account regardless of filters or pagination. Authorization precedes all directory counts and row reads. Filtered count, page rows and global status counts share a repeatable-read transaction.
 - Return structured `400` errors for authorized requests with invalid filters. Denied requests remain `401` or `403` even if the filters are invalid.
 - Send `Cache-Control: private, no-store` on JSON responses, including errors. Do not cache account-directory data in a shared cache.
 - Use safe structured `500` responses for unexpected failures, with sanitized diagnostic logging. Never return raw Prisma errors or account credentials.

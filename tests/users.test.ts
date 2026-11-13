@@ -7,6 +7,7 @@ import { createUsersGetController, type UserDirectoryDiagnostic } from "../src/m
 const admin: UserListItem = {
   id: "admin", name: "Administrator", email: "admin@example.test", role: "SUPER_ADMIN", status: "ACTIVE",
 };
+const summary = { scope: "all_accounts" as const, total: 42, active: 30, pending: 10, disabled: 2 };
 
 // LEARN: fixture ใช้ controller และ service จริง แต่จำลองบัญชีกับ repository จึงทดสอบกติกาและ HTTP ได้โดยไม่เชื่อมฐานข้อมูลจริง.
 // LEARN: test callbacks ด้านล่างเรียก fixture ด้วย actor ปลอมหรือ null และใช้ admin เป็น default ผลคืนคือ request helper, ตัวควบคุม actor/error, ตัวนับและ arrays queries/logs/items ที่อยู่ใน closure แยกต่อ fixture.
@@ -30,7 +31,7 @@ function fixture(initialActor: UserListItem | null = admin) {
     repository: { list: async (query) => {
       queries.push(query);
       if (repositoryError) throw repositoryError;
-      return { items, total: 42, passwordHash: "secret-metadata" };
+      return { items, total: 42, summary: { ...summary, passwordHash: "secret-summary" }, passwordHash: "secret-metadata" };
     } },
   });
   // LEARN: service คือ reference listUsers ที่ factory คืนมา controller ใช้ callback logger ส่ง diagnostic event เข้า logs ของ fixture เท่านั้น ไม่เขียน audit/console จริง.
@@ -63,7 +64,7 @@ for (const [label, actor, status] of [
 ] as const) {
   test(`${label} is denied before validation and any directory access`, async () => {
     const app = fixture(actor);
-    for (const query of ["", "page=invalid", "role=SUPER_ADMIN&actor=admin&page=0", "q=one&q=two"]) {
+    for (const query of ["", "page=invalid", "role=USER&status=ACTIVE", "role=SUPER_ADMIN&actor=admin&page=0", "q=one&q=two"]) {
       const { response, body } = await app.request(query, { "x-role": "SUPER_ADMIN", "x-user-id": "admin", "x-user-status": "ACTIVE" });
       assert.equal(response.status, status);
       assert.equal(body.success, false);
@@ -80,7 +81,9 @@ for (const query of [
   "page=1001", "page=99999999999999999999999999999999", "page=1&page=2",
   "pageSize=", "pageSize=0", "pageSize=-2", "pageSize=1.1", "pageSize=1e1", "pageSize=101",
   "pageSize=20&pageSize=20", "q=one&q=two", `q=${"a".repeat(101)}`,
-  "sort=name", "role=SUPER_ADMIN", "actor=admin", "__proto__=admin", "PAGE=1",
+  "sort=name", "role=ADMIN", "role=user", "role=SUPER_ADMIN&role=USER", "role=&role=",
+  "status=UNKNOWN", "status=active", "status=ACTIVE&status=PENDING", "status=&status=",
+  "role=USER&status=ACTIVE&extra=1", "actor=admin", "__proto__=admin", "PAGE=1",
 ]) {
   test(`admin invalid query returns 400 without directory access (${query.slice(0, 55)})`, async () => {
     const app = fixture();
@@ -99,9 +102,11 @@ test("admin receives defaults, safe output keys and all account statuses", async
   const { response, body } = await app.request();
   assert.equal(response.status, 200);
   assert.equal(body.success, true);
-  assert.deepEqual(app.queries, [{ q: "", page: 1, pageSize: 20 }]);
+  assert.deepEqual(app.queries, [{ q: "", role: null, status: null, page: 1, pageSize: 20 }]);
   assert.deepEqual(Object.keys(body).sort(), ["data", "success"]);
-  assert.deepEqual(Object.keys(body.data).sort(), ["items", "page", "pageSize", "total"]);
+  assert.deepEqual(Object.keys(body.data).sort(), ["items", "page", "pageSize", "query", "summary", "total"]);
+  assert.deepEqual(body.data.query, { q: "", role: null, status: null });
+  assert.deepEqual(body.data.summary, summary);
   assert.equal(body.data.page, 1);
   assert.equal(body.data.pageSize, 20);
   assert.equal(body.data.total, 42);
@@ -117,7 +122,7 @@ test("search is trimmed and valid pagination is passed to the repository", async
   const app = fixture();
   const { response, body } = await app.request("q=%20%20Alice%20Smith%20%20&page=3&pageSize=50");
   assert.equal(response.status, 200);
-  assert.deepEqual(app.queries, [{ q: "Alice Smith", page: 3, pageSize: 50 }]);
+  assert.deepEqual(app.queries, [{ q: "Alice Smith", role: null, status: null, page: 3, pageSize: 50 }]);
   assert.equal(body.data.page, 3);
   assert.equal(body.data.pageSize, 50);
 });
@@ -126,14 +131,14 @@ test("upper bounds and a hundred-character trimmed search are accepted", async (
   const app = fixture();
   const { response } = await app.request(`q=%20${"a".repeat(100)}%20&page=1000&pageSize=100`);
   assert.equal(response.status, 200);
-  assert.deepEqual(app.queries, [{ q: "a".repeat(100), page: 1000, pageSize: 100 }]);
+  assert.deepEqual(app.queries, [{ q: "a".repeat(100), role: null, status: null, page: 1000, pageSize: 100 }]);
 });
 
 test("empty and whitespace search retain the default pagination", async () => {
   for (const query of ["q=", "q=%20%20"]) {
     const app = fixture();
     assert.equal((await app.request(query)).response.status, 200);
-    assert.deepEqual(app.queries, [{ q: "", page: 1, pageSize: 20 }]);
+    assert.deepEqual(app.queries, [{ q: "", role: null, status: null, page: 1, pageSize: 20 }]);
   }
 });
 
@@ -173,11 +178,44 @@ test("database failures return a safe 500 and log only diagnostic metadata", asy
 test("empty and out-of-range results keep requested pagination metadata", async () => {
   const service = createUserDirectory({
     getCurrentActiveUser: async () => admin,
-    repository: { list: async () => ({ items: [], total: 2 }) },
+    repository: { list: async () => ({ items: [], total: 2, summary }) },
   });
   const controller = createUsersGetController(service, () => assert.fail("unexpected diagnostic"));
   const response = await controller(new Request("https://workspace.example.test/api/users?page=1000"));
   assert.equal(response.status, 200);
   assert.equal(response.headers.get("Cache-Control"), "private, no-store");
-  assert.deepEqual(await response.json(), { success: true, data: { items: [], page: 1000, pageSize: 20, total: 2 } });
+  assert.deepEqual(await response.json(), { success: true, data: { items: [], page: 1000, pageSize: 20, total: 2, query: { q: "", role: null, status: null }, summary } });
 });
+
+test("empty role and status normalize to null", async () => {
+  const app = fixture();
+  const { response, body } = await app.request("role=&status=");
+  assert.equal(response.status, 200);
+  assert.deepEqual(body.data.query, { q: "", role: null, status: null });
+});
+
+test("individual role and status filters keep the other filter unset", async () => {
+  for (const [query, expected] of [
+    ["role=USER", { q: "", role: "USER", status: null }],
+    ["status=DISABLED", { q: "", role: null, status: "DISABLED" }],
+  ] as const) {
+    const app = fixture();
+    const { response, body } = await app.request(query);
+    assert.equal(response.status, 200);
+    assert.deepEqual(body.data.query, expected);
+    assert.deepEqual(app.queries, [{ ...expected, page: 1, pageSize: 20 }]);
+  }
+});
+
+for (const role of ["SUPER_ADMIN", "USER"] as const) {
+  for (const status of ["PENDING", "ACTIVE", "DISABLED"] as const) {
+    test(`combined filters are passed together and summary remains global (${role}, ${status})`, async () => {
+      const app = fixture();
+      const { response, body } = await app.request(`q=%20example%20&role=${role}&status=${status}&page=2&pageSize=10`);
+      assert.equal(response.status, 200);
+      assert.deepEqual(app.queries, [{ q: "example", role, status, page: 2, pageSize: 10 }]);
+      assert.deepEqual(body.data.query, { q: "example", role, status });
+      assert.deepEqual(body.data.summary, summary);
+    });
+  }
+}

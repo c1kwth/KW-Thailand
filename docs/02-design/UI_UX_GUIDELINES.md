@@ -27,6 +27,17 @@ Use monochrome, fine analog film grain, vignette, diffuse rings and cosmic dust 
 - Remember-account is an explicit opt-in to store only the email on the current browser. It must not save passwords, session cookies or tokens, extend session lifetime, or imply persistent authentication. Explain this beside the checkbox and caution against use on shared devices. Unchecking removes the saved email without clearing the current input. Browser-storage failure must not prevent login.
 
 ## Components and behavior
+### Implemented read-only user directory
+
+`/dashboard/users` uses the existing fixed-dark workspace shell and semantic tokens. The heading is **User Management** with **Access Directory** above it. Four cards show global account totals and active, pending and disabled counts. These counts do not change with filters.
+
+The labeled GET form applies name/email search, status, current implemented role and page size through the URL. It resets to page 1. Pagination preserves normalized filters. The default page size remains 20, and the form offers 10, 20, 50 and 100. An explicitly requested valid size remains selectable. Use the shared shadcn `InputGroup` for search and `Select` for the three dropdowns. Base UI supplies the named form inputs; do not add duplicate hidden fields. Visible labels name the triggers and popup listboxes. Controls occupy one row when space permits and wrap on narrow screens.
+
+Use the existing shadcn `Card`, `Avatar`, `Badge`, `Checkbox`, `Table`, `Dialog` and `Button` primitives for the cards and directory. The table shows initials from the delivered name or email, name, email, role, status, Module Access and a read-only details dialog. Module Access displays `ยังไม่มีข้อมูลสิทธิ์` because module-grant data is not implemented; never infer grants from role or present placeholder text as persisted permissions. Selection applies only to loaded rows and resets when query, page or delivered dataset changes. The toolbar exports selected loaded rows or clears selection. The header refreshes server data and exports the loaded page. CSV includes only id, name, email, role and status, with UTF-8 BOM, CRLF separators and formula-prefix protection.
+
+No invite, edit, suspend, MFA, department or activity controls are implemented. `ADMIN` is an accepted target policy, not an implemented role or filter. Role and module-grant edits remain deferred.
+
+### Shared interaction patterns
 - Buttons: primary/secondary/outline/ghost/destructive, disabled/loading/focus states; destructive changes require confirmation.
 - Form: labels above inputs, helper/error text inline, no placeholder-only label; map server validation issues to fields.
 - Data table: sensible column widths, sorting where meaningful, filter/search and pagination, skeleton/empty/error views; scrolling instead of unreadable compressed columns.

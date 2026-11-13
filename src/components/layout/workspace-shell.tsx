@@ -1,6 +1,6 @@
 // LEARN: DashboardContent และ UsersContent ในหน้า dashboard ส่ง safe user/activeSection/children มาให้ Server Component นี้ประกอบ sidebar/header/เนื้อหา แล้วส่ง JSX ผ่าน Sidebar client primitives ให้ browser ใช้เมนู ไม่ query auth เอง.
 import Link from "next/link";
-import { LayoutDashboard, LogOut, UserRound, Users } from "lucide-react";
+import { BriefcaseBusiness, ContactRound, LayoutDashboard, LogOut, MonitorCog, UserRound, Users } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -30,18 +30,28 @@ const sidebarStyle = {
 const navigationRowClassName =
   "h-10 gap-3 rounded-lg px-3 group-data-[collapsible=icon]:size-10! group-data-[collapsible=icon]:justify-center data-active:bg-sidebar-primary! data-active:text-sidebar-primary-foreground!";
 
-// LEARN: WorkspaceShell รับ user:UserListItem จากหน้า, activeSection เป็น dashboard/users และ children:ReactNode คืน JSX กรอบร่วมให้ renderer โดยส่ง children เข้า SidebarInset และ user เข้า UI บัญชี ไม่มี HTTP Response/DB write.
+const moduleNavigation = [
+  { section: "it-access", title: "IT Access", href: "/dashboard/it-access", icon: MonitorCog },
+  { section: "agents", title: "KW Agent", href: "/dashboard/agents", icon: ContactRound },
+  { section: "hr", title: "HR", href: "/dashboard/hr", icon: BriefcaseBusiness },
+] as const;
+
+// LEARN: WorkspaceShell รับ user:UserListItem, activeSection และ children:ReactNode จากหน้า server เพื่อสร้างกรอบร่วม ไม่ query auth หรือข้อมูลโมดูลเอง.
 export function WorkspaceShell({
   user,
   activeSection,
   children,
 }: {
   user: UserListItem;
-  activeSection: "dashboard" | "users";
+  activeSection: "dashboard" | "users" | "it-access" | "agents" | "hr";
   children: ReactNode;
 }) {
   // LEARN: Shell รับ UserListItem ที่เลือกฟิลด์ไว้แล้วเพื่อแสดงบัญชี และรับ children จากหน้า ไม่ได้เป็นด่านตรวจสิทธิ์ข้อมูล.
-  const title = activeSection === "dashboard" ? "ภาพรวม" : "ผู้ใช้งาน";
+  const title = activeSection === "dashboard"
+    ? "ภาพรวม"
+    : activeSection === "users"
+      ? "ผู้ใช้งาน"
+      : moduleNavigation.find((item) => item.section === activeSection)!.title;
   // LEARN: accountName เลือกชื่อที่ trim แล้วหรือ email จาก safe user ที่ caller ส่งมาเพื่อแสดงใน footer/title เป็น string สำหรับ UI ไม่ใช่ session token หรือ identity lookup.
   const accountName = user.name?.trim() || user.email;
 
@@ -93,6 +103,26 @@ export function WorkspaceShell({
                     </span>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
+              </SidebarMenu>
+            </SidebarGroup>
+            <SidebarGroup className="px-4 py-0">
+              <SidebarGroupLabel className="mb-1 px-3">โมดูล</SidebarGroupLabel>
+              <SidebarMenu>
+                {moduleNavigation.map((item) => (
+                  <SidebarMenuItem key={item.section}>
+                    <SidebarMenuButton
+                      aria-current={activeSection === item.section ? "page" : undefined}
+                      isActive={activeSection === item.section}
+                      aria-label={item.title}
+                      tooltip={item.title}
+                      render={<Link href={item.href} />}
+                      className={navigationRowClassName}
+                    >
+                      <item.icon aria-hidden="true" />
+                      <span className="group-data-[collapsible=icon]:sr-only">{item.title}</span>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                ))}
               </SidebarMenu>
             </SidebarGroup>
             {/* LEARN: ซ่อนลิงก์ช่วยให้เมนูตรงกับสิทธิ์เท่านั้น หน้า users และ service ยังต้องตรวจบน server เพื่อกันการเปิด URL เอง. */}

@@ -12,9 +12,9 @@ function run(args) {
 try {
   // LEARN: แปลง TypeScript เป็น JavaScript ก่อนให้ Node รัน tests ถ้า compile ล้มเหลวจะไม่รันทดสอบและส่งรหัสล้มเหลวออกไป.
   const compileStatus = run(["node_modules/typescript/bin/tsc", "-p", "tsconfig.test.json"]);
-  // LEARN: compileStatus จาก child tsc เป็น 0 จึงเรียก child test runner ด้วยสองไฟล์ JS ที่สร้างไว้ มิฉะนั้นใช้ compileStatus เดิม ตั้ง process.exitCode ให้ shell/package command รับผล ไม่ใช่ HTTP status.
+  // LEARN: compileStatus จาก child tsc เป็น 0 จึงเรียก child test runner ด้วยไฟล์ JS ที่สร้างไว้ มิฉะนั้นใช้ compileStatus เดิม ตั้ง process.exitCode ให้ shell/package command รับผล ไม่ใช่ HTTP status.
   process.exitCode = compileStatus === 0
-    ? run(["--test", ".test-build/tests/users.test.js", ".test-build/tests/remembered-email.test.js"])
+    ? run(["--test", ".test-build/tests/users.test.js", ".test-build/tests/users-csv.test.js", ".test-build/tests/remembered-email.test.js"])
     : compileStatus;
 } finally {
   // LEARN: finally ทำความสะอาดเฉพาะโฟลเดอร์ผล compile .test-build แม้ขั้นก่อนหน้าล้มเหลว ไม่ได้ลบ source ของโครงการ.
