@@ -1,6 +1,6 @@
 # Office Workspace Design System v2.0
 
-**Status:** Approved direction — Black Hole Monochrome Enterprise. **Default theme:** `system` (Light + Dark). **Design language:** Soft Modern, balanced-density, desktop-first. **Type:** IBM Plex Sans Thai + Inter. **Modules:** KW Agent, HR, IT Access.
+**Status:** Approved direction — Black Hole Monochrome Enterprise. **Current theme:** fixed Dark, per explicit user decision on 2026-11-12. Existing Light tokens are retained but not selectable. **Design language:** Soft Modern, balanced-density, desktop-first. **Type:** IBM Plex Sans Thai + Inter. **Modules:** KW Agent, HR, IT Access.
 
 ## 1. Design direction
 
@@ -94,6 +94,10 @@ Use `BlackHoleHero` component as an example of correct stacking, contrast and pl
 
 ## 8. Theme integration
 
+Current implementation sets `.dark` on the root `html` on the server. All routes use the existing dark tokens from the first render, regardless of OS preference. No ThemeProvider, theme dependency or switcher is needed for this fixed-dark decision.
+
+The following selectable-theme setup is a deferred reference only, not the current behavior:
+
 Install: `npm install next-themes tw-animate-css`.
 - `ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange`.
 - `html` includes `suppressHydrationWarning` because next-themes changes the class after hydration.
@@ -114,7 +118,7 @@ docs/DESIGN_SYSTEM.md
 
 ## 10. Acceptance criteria
 
-1. System theme follows OS on first visit; explicit Light and Dark both work.
+1. Dark tokens apply from the server-rendered root on first visit and navigation, under both light and dark OS preferences. No light-theme flash or selectable-theme behavior is expected for the current fixed-dark UI.
 2. Every shadcn/ui semantic token has a coherent neutral fallback.
 3. Grain and cosmic graphic appear on welcome/login surfaces only.
 4. All module screens use the same tokens; no module-specific palette drift.

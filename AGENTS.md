@@ -15,7 +15,7 @@ Confirmed product decisions
 - Database engine: MySQL, dedicated to Office Workspace.
 - Audience: company staff only in the initial release.
 - Visual direction: Black Hole Monochrome Enterprise, Soft Modern, balanced density, desktop-first responsive.
-- Theme support: light and dark; system preference is the default.
+- Current theme decision (2026-11-12): fixed dark mode across the app, per explicit user request. Retain existing light tokens for possible future use; no theme switcher or OS-default selection is required for the current UI.
 - Fonts: IBM Plex Sans Thai for Thai, Inter for English.
 - Main navigation: left sidebar plus header.
 - Atmospheric film grain/noise and black-hole visuals belong in decorative surfaces only; preserve legibility on forms, data tables, and accessible controls.
@@ -97,7 +97,7 @@ Use a single application deployment initially, not independent microservices. A 
 8. UI and Design System rules
 The approved visual direction is Black Hole Monochrome Enterprise, not a bright multicolor dashboard.
 - Use shared semantic CSS tokens, not scattered hardcoded colors.
-- Respect light/dark themes and default to the operating system setting. Preserve explicit user preference if the theme implementation supports it.
+- Use the current approved fixed dark mode from the root layout. Do not add OS-default selection or a theme switcher without a new requirement; retain existing semantic tokens rather than hardcoding dark colors in components.
 - Use IBM Plex Sans Thai for Thai and Inter for English, with reasonable system fallbacks.
 - Use the shared component layer (shadcn/ui if installed), Lucide icons, consistent states, and predictable keyboard behavior.
 - Desktop navigation: persistent/collapsible sidebar with top header. Mobile: drawer or otherwise appropriately accessible navigation.
@@ -113,7 +113,7 @@ Match verification effort to changed behavior. On tasks affecting access control
 - Unit tests: validation, permission helpers, pure business rules.
 - Integration tests: auth callbacks/account linking, database writes, API validation, authorization boundaries.
 - E2E smoke tests: sign in, sign out, access denied, sidebar navigation, user administration and role changes (when implemented).
-- Check both theme modes and major responsive breakpoints for UI changes.
+- Check fixed dark rendering under both light and dark OS preferences, and major responsive breakpoints for UI changes.
 - Test that unauthorized requests cannot read or mutate protected resources even with a manually crafted API request.
 - Run production build and deployment checks before release. Commands depend on actual package.json; never claim tests passed without tool evidence.
 Provide a handoff summary for implementation work:
@@ -218,9 +218,13 @@ Before nontrivial edits, inspect current references, call sites, tests and relat
 21. Shared UI and Theme Implementation Guardrails
 These rules reinforce, rather than replace, docs/02-design/DESIGN_SYSTEM.md:
 - Search existing shared components before adding a new Button, Input, Dialog, Table, Card, Select, Form or notification primitive. Prefer variants/composition over duplication.
-- Use semantic tokens from one globals.css; do not hardcode per-module palettes or create competing ThemeProviders.
+- Use shadcn/ui components from `src/components/ui` for UI primitives, including Select, Checkbox, InputGroup, Card, Avatar and Badge. Do not recreate these controls with styled native elements when a shared component is available. Plain HTML remains appropriate for semantic layout, forms and necessary hidden inputs.
+- If a required component is missing, add only that component and its required registry files from the official shadcn registry. Inspect the installed CLI's dry run first. Reuse installed dependencies and preserve existing shared components; do not install every component, overwrite customized files or upgrade unrelated packages.
+- Follow `components.json` and the actual installed component APIs. The current style is `base-nova` with Base UI. Do not mix in incompatible Radix examples, another shadcn style, CDN Tailwind, external icon fonts or a second design system.
+- Preserve behavior when adopting shared components. Keep accessible labels, keyboard interaction, focus states and form submission working. A named shadcn Select already supplies its form input; do not add duplicate named hidden fields. Verify the rendered desktop/mobile layout and actual interactions rather than assuming component reuse guarantees correctness.
+- Before styling a route or component, inspect and reuse the semantic tokens in `src/app/globals.css`. Add a shared token there only when no existing token fits. Use Tailwind utilities for local layout, and a colocated CSS Module only when utilities are insufficient. Do not duplicate global rules, hardcode brand colors, or create a second theme-token system.
 - Preserve the Black Hole visual direction: decorative noise/grain/halo only in specified hero/login/empty-state surfaces; keep data tables and forms clear.
-- Verify both themes and system-default behavior when editing tokens, layouts or shared primitives.
+- Verify fixed dark rendering under both OS color-scheme preferences when editing tokens, layouts or shared primitives. Revisit this check only if selectable themes are approved later.
 - If referenced assets or ThemeProvider are not yet implemented, record the gap rather than assuming they are functional.
 22. Development Diary
 For meaningful implementation work, maintain docs/diary/YYYY-MM-DD.md with concise entries:
@@ -229,6 +233,16 @@ For meaningful implementation work, maintain docs/diary/YYYY-MM-DD.md with conci
 - Commands/tests executed, results, and any checks not run.
 - Bugs, risks, unresolved questions, and next action.
 Record only work actually performed. Keep sensitive values and personal data out of diary entries. Do not create fake diary entries for planning-only conversations outside the repository.
+
+23. Learning-Oriented Explanations and Comment Lifecycle
+- After meaningful code changes, explain in beginner-friendly Thai the goal, changed files, input/output data, execution flow, server/client boundaries, relevant SE trade-offs, checks and remaining limitations. Keep actual symbol names and distinguish implemented behavior from proposals.
+- Add concise teaching comments only where they help explain an unfamiliar concept or non-obvious flow in the current task. Prefix temporary teaching comments with `LEARN:` using the language's valid comment syntax. Do not annotate every line or retrofit teaching comments across unrelated files.
+- For a teaching walkthrough, document each relevant file, exported function and logic-bearing helper with its actual caller/source file, execution environment, input shape and origin, processing/called functions, output recipient, and error/side-effect path. Name concrete symbols/paths; do not stop at abstract terms such as "service" or "handles data". Cover inline event handlers when they move data. Use a linked flow map for cross-file chains and clearly distinguish a TypeScript type, a function reference, JSX, an HTTP response, a redirect and a persisted value. Never include real credentials or personal data in examples.
+- Keep durable maintenance comments separate from `LEARN:` comments. Durable comments explain non-obvious reasons, security boundaries, business invariants, framework constraints or public contracts rather than restating readable code. Update them when behavior changes. Never include secrets or unnecessary personal data.
+- A user's "OK" or statement that they understand does not authorize comment cleanup or a commit. Wait for an explicit cleanup request; commit only when explicitly requested.
+- Before cleanup, identify the exact task/files and show the proposed `LEARN:` removals for confirmation. If scope is unclear, ask. Do not interpret a broad request to remove comments as permission for a repository-wide sweep or deletion of unrelated/user-authored comments.
+- After confirmation, remove only the scoped temporary teaching comments. Preserve executable code, security/business/framework rationale, public API documentation, legal/license notices and tool directives such as `@ts-expect-error`, `eslint-disable` and formatter instructions. Never put a `LEARN:` annotation on a line containing executable code or a tool directive that might be accidentally deleted with it.
+- Review the cleanup diff to ensure behavior is unchanged, run checks appropriate to the affected files, and report exact outcomes or checks not run. Move a useful teaching explanation to a scoped learning document when appropriate; do not delete durable rationale because the current reviewer already understands it.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

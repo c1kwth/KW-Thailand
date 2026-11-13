@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Agent skill packs are vendored instructions/tools, not app source.
+    ".agents/**",
   ]),
 ]);
 
