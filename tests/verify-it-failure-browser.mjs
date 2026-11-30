@@ -1,0 +1,78 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { parseEnv } from "node:util";
+import { openItBrowser } from "./it-browser-cdp.mjs";
+
+const env = parseEnv(await readFile(".env.it-test", "utf8"));
+const target = new URL(env.DATABASE_URL);
+assert.equal(target.hostname, "127.0.0.1"); assert.equal(target.port, "3308"); assert.equal(target.pathname, "/office_it_test");
+const fixture = JSON.parse(await readFile(".workspace-data/it-browser-fixtures.json", "utf8"));
+const browser = await openItBrowser();
+const { navigate, wait, fill, click, text, evaluate, send } = browser;
+const serial = `LOST-${crypto.randomUUID()}`.toUpperCase();
+try {
+  await send("Network.clearBrowserCookies"); await navigate("/login");
+  await fill("#email", fixture.accounts.manager.email); await fill("#password", env.IT_TEST_PASSWORD);
+  await click('form:has(#email) button[type="submit"]');
+  await wait(`document.querySelector('[aria-label="ออกจากระบบ"]') && location.pathname==='/dashboard'`);
+  await navigate("/dashboard/it-access/assets/new"); await wait(`document.querySelector('#new-asset-brand')`);
+  await fill("#new-asset-brand", "Failure QA"); await fill("#new-asset-model", "Lost response model");
+  await send("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+  await send("Input.dispatchKeyEvent", { type: "keyUp", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+  await fill("#new-asset-serial", serial);
+  await evaluate(`(()=>{window.itOriginalFetch=window.fetch.bind(window);window.itLostResponse=false;window.fetch=async(...args)=>{const r=await window.itOriginalFetch(...args);if(String(args[0])==='/api/it/commands'&&!window.itLostResponse){window.itLostResponse=true;await r.clone().text();throw Error('Synthetic response loss after server commit')}return r}})()`);
+  await click('form:has(#new-asset-brand) button[type="submit"]');
+  await wait(`document.querySelector('fieldset[disabled]') && [...document.querySelectorAll('[role="status"]')].some(e=>e.textContent.includes('ข้อมูลถูกล็อก'))`);
+  assert.equal(await evaluate(`document.querySelector('#new-asset-notes').matches(':disabled')`), true);
+  const first = await evaluate(`fetch('/api/it/assets?q=${serial}').then(r=>r.json())`);
+  assert.equal(first.data.total, 1);
+  await text("ยืนยันคำขอค้าง asset.create");
+  await wait(`!document.querySelector('[aria-label="คำขอสร้างรายการที่ยังไม่ยืนยัน"]')`);
+  await click('form:has(#new-asset-brand) button[type="submit"]');
+  await wait(`location.pathname.endsWith('/assets') && document.querySelector('table')`);
+  const retry = await evaluate(`fetch('/api/it/assets?q=${serial}').then(r=>r.json())`);
+  assert.equal(retry.data.total, 1); assert.equal(retry.data.items[0].id, first.data.items[0].id);
+  await evaluate(`(()=>{window.fetch=window.itOriginalFetch;window.itOldBootstrapHeld=false;window.itOldBootstrapReleased=false;window.fetch=async(...args)=>{const r=await window.itOriginalFetch(...args);if(String(args[0])==='/api/it/bootstrap'&&!window.itOldBootstrapHeld){window.itOldBootstrapHeld=true;const old=await r.json();old.data.summary.total=999999;await new Promise(resolve=>window.itReleaseOldBootstrap=resolve);window.itOldBootstrapReleased=true;return new Response(JSON.stringify(old),{status:200,headers:{'Content-Type':'application/json'}})}return r}})()`);
+  await text("Dashboard", "nav a");
+  await wait(`window.itOldBootstrapHeld===true && typeof window.itReleaseOldBootstrap==='function'`);
+  await text("โหลดข้อมูลใหม่");
+  await wait(`[...document.querySelectorAll('main button')].some(e=>e.textContent==='โหลดข้อมูลใหม่'&&!e.disabled)`);
+  await evaluate(`window.itReleaseOldBootstrap()`);
+  await wait(`window.itOldBootstrapReleased===true`);
+  await evaluate(`new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))`);
+  assert.equal(await evaluate(`document.querySelector('main').textContent.includes('999999')`), false);
+  await evaluate(`window.fetch=window.itOriginalFetch`);
+  await click('header a[href="/dashboard/it-access/assets/new"]');
+  await wait(`document.querySelector('#new-asset-brand')`);
+  const remountBrand = `Remount ${crypto.randomUUID().slice(0, 8)}`;
+  await fill("#new-asset-brand", remountBrand); await fill("#new-asset-model", "Original no serial");
+  await send("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+  await send("Input.dispatchKeyEvent", { type: "keyUp", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+  await evaluate(`(()=>{window.itCreateHeld=false;window.fetch=async(...args)=>{const r=await window.itOriginalFetch(...args);if(String(args[0])==='/api/it/commands'&&!window.itCreateHeld){window.itCreateHeld=true;window.itHeldCreateId=(await r.clone().json()).data.id;await new Promise(resolve=>window.itReleaseCreate=resolve)}return r}})()`);
+  await click('form:has(#new-asset-brand) button[type="submit"]');
+  await wait(`typeof window.itReleaseCreate==='function'`);
+  await text("Dashboard", "nav a"); await wait(`location.pathname==='/dashboard/it-access'`);
+  await click('header a[href="/dashboard/it-access/assets/new"]'); await wait(`document.querySelector('#new-asset-brand')`);
+  const retained = await evaluate(`[...document.querySelectorAll('#new-asset-brand')].find(e=>e.getBoundingClientRect().height>0)?.matches(':disabled')`);
+  if (!retained) {
+    await fill("#new-asset-brand", remountBrand); await fill("#new-asset-model", "Changed no serial");
+    await send("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+    await send("Input.dispatchKeyEvent", { type: "keyUp", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+    await click('form:has(#new-asset-brand) button[type="submit"]');
+    await wait(`[...document.querySelectorAll('[role="alert"]')].some(e=>e.textContent.includes('คำขอสร้างรายการก่อนหน้า'))`);
+  }
+  const blocked = await evaluate(`fetch('/api/it/assets?q='+encodeURIComponent(${JSON.stringify(remountBrand)})).then(r=>r.json())`);
+  assert.equal(blocked.data.total, 1);
+  await text("ยืนยันคำขอค้าง asset.create");
+  await wait(`!document.querySelector('[aria-label="คำขอสร้างรายการที่ยังไม่ยืนยัน"]')`);
+  await evaluate(`window.itReleaseCreate();window.fetch=window.itOriginalFetch`);
+  await wait(`location.pathname.endsWith('/assets')`);
+  const reconciled = await evaluate(`fetch('/api/it/assets?q='+encodeURIComponent(${JSON.stringify(remountBrand)})).then(r=>r.json())`);
+  assert.equal(reconciled.data.total, 1);
+  assert.equal(reconciled.data.items[0].id, await evaluate(`window.itHeldCreateId`));
+  assert.equal(browser.errors.length, 0);
+  console.log(JSON.stringify({ passed: true, retainedFormDuringNavigation: retained, checks: ["actual command committed before simulated response loss", "unresolved draft locked", "same-key retry creates exactly one asset", "old bootstrap cannot overwrite newer refresh", "in-flight create survives route navigation without allowing replacement", "recovery panel reconciles original receipt"], artifact: await browser.screenshot("failure-regressions-passed") }));
+} catch (error) {
+  console.error(JSON.stringify({ passed: false, route: await evaluate("location.pathname"), artifact: await browser.screenshot("failure-regression") }));
+  throw error;
+} finally { browser.close(); }

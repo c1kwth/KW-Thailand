@@ -41,10 +41,16 @@ export function WorkspaceShell({
   user,
   activeSection,
   children,
+  navigation,
+  workspaceLabel = "Office Workspace",
+  headerContent,
 }: {
   user: UserListItem;
   activeSection: "dashboard" | "users" | "it-access" | "agents" | "hr";
   children: ReactNode;
+  navigation?: ReactNode;
+  workspaceLabel?: string;
+  headerContent?: ReactNode;
 }) {
   // LEARN: Shell รับ UserListItem ที่เลือกฟิลด์ไว้แล้วเพื่อแสดงบัญชี และรับ children จากหน้า ไม่ได้เป็นด่านตรวจสิทธิ์ข้อมูล.
   const title = activeSection === "dashboard"
@@ -71,7 +77,7 @@ export function WorkspaceShell({
                 KW Thailand
               </p>
               <p className="truncate text-xs text-muted-foreground">
-                Office Workspace
+                {workspaceLabel}
               </p>
             </div>
           </div>
@@ -82,7 +88,7 @@ export function WorkspaceShell({
           />
         </SidebarHeader>
         <SidebarContent>
-          <nav aria-label="เมนูหลัก" className="space-y-2 py-4">
+          {navigation ?? <nav aria-label="เมนูหลัก" className="space-y-2 py-4">
             <SidebarGroup className="px-4 py-0">
               <SidebarGroupLabel className="mb-1 px-3 font-latin text-xs">
                 Workspace
@@ -150,7 +156,7 @@ export function WorkspaceShell({
                 </SidebarMenu>
               </SidebarGroup>
             ) : null}
-          </nav>
+          </nav>}
         </SidebarContent>
         <SidebarFooter className="gap-3 border-t border-sidebar-border p-4">
           <div className="flex min-w-0 items-center gap-3">
@@ -191,11 +197,11 @@ export function WorkspaceShell({
       <SidebarInset className="min-w-0">
         <header className="flex h-(--workspace-header-height) shrink-0 items-center gap-3 border-b bg-background px-4 sm:px-6">
           <SidebarTrigger aria-label="เปิดหรือยุบเมนูนำทาง" className="size-10" />
-          <div className="flex min-w-0 flex-1 items-center gap-2">
+          {headerContent ?? <div className="flex min-w-0 flex-1 items-center gap-2">
             <span className="hidden truncate text-sm text-muted-foreground sm:inline">Office Workspace</span>
             <span aria-hidden="true" className="hidden text-muted-foreground sm:inline">/</span>
             <p className="truncate text-sm font-semibold">{title}</p>
-          </div>
+          </div>}
         </header>
         <div className="min-w-0 flex-1 bg-background">{children}</div>
       </SidebarInset>

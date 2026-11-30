@@ -64,6 +64,6 @@ export function UserDirectoryView({ result }: { result: UserListResult }) {
           : <Button disabled variant="outline">หน้าถัดไป</Button>}
       </div>
     </nav>
-    <p className="text-xs text-muted-foreground">Directory แบบอ่านอย่างเดียว · สถิตินับทุกบัญชี ไม่ขึ้นกับตัวกรอง · การเชิญ แก้ไขบทบาท และกำหนดสิทธิ์โมดูลยังไม่เปิดใช้งาน</p>
+    <p className="text-xs text-muted-foreground">เปิดรายละเอียดบัญชีเพื่อกำหนดสิทธิ์ IT · สถิตินับทุกบัญชี ไม่ขึ้นกับตัวกรอง · การเชิญและแก้ไขบทบาทยังไม่เปิดใช้งาน</p>
   </div>;
 }

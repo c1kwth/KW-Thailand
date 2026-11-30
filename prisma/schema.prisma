@@ -31,6 +31,8 @@ model User {
   updatedAt     DateTime    @updatedAt @map("updated_at") @db.DateTime(3)
   accounts      Account[]
   sessions      Session[]
+  moduleGrants  ModuleGrant[]
+  itAuditEvents ItAuditEvent[]
 
   @@map("identity_users")
 }
@@ -83,4 +85,154 @@ model CredentialLoginThrottle {
 
   @@index([windowStartedAt])
   @@map("credential_login_throttles")
+}
+
+enum ModuleAccessLevel {
+  READ
+  MANAGE
+}
+
+model ModuleGrant {
+  userId    String            @map("user_id") @db.VarChar(191)
+  module    String            @db.VarChar(32)
+  level     ModuleAccessLevel
+  updatedAt DateTime          @updatedAt @map("updated_at") @db.DateTime(3)
+  user      User              @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@id([userId, module])
+  @@map("identity_module_grants")
+}
+
+enum ItAssetState {
+  available
+  assigned
+  repair
+  retired
+}
+
+enum ItPhotoState {
+  PENDING
+  READY
+  FAILED
+}
+
+model ItCategory {
+  id         String    @id @default(cuid()) @db.VarChar(191)
+  name       String    @unique @db.VarChar(80)
+  version     Int       @default(1) @db.UnsignedInt
+  specPresets Json?     @map("spec_presets")
+  archivedAt  DateTime? @map("archived_at") @db.DateTime(3)
+  assets     ItAsset[]
+  @@map("it_categories")
+}
+
+model ItLocation {
+  id         String    @id @default(cuid()) @db.VarChar(191)
+  name       String    @unique @db.VarChar(120)
+  version    Int       @default(1) @db.UnsignedInt
+  archivedAt DateTime? @map("archived_at") @db.DateTime(3)
+  assets     ItAsset[]
+  @@map("it_locations")
+}
+
+model ItCustodian {
+  id          String         @id @default(cuid()) @db.VarChar(191)
+  name        String         @db.VarChar(191)
+  version     Int            @default(1) @db.UnsignedInt
+  reference   String?        @unique @db.VarChar(80)
+  archivedAt  DateTime?      @map("archived_at") @db.DateTime(3)
+  assets      ItAsset[]
+  assignments ItAssignment[]
+  @@index([name])
+  @@map("it_custodians")
+}
+
+model ItAsset {
+  id            String        @id @default(cuid()) @db.VarChar(191)
+  tag           String        @unique @db.VarChar(48)
+  brand         String        @db.VarChar(80)
+  model         String        @db.VarChar(120)
+  serial        String?       @unique @db.VarChar(80)
+  categoryId    String        @map("category_id") @db.VarChar(191)
+  locationId    String        @map("location_id") @db.VarChar(191)
+  custodianId   String?       @map("custodian_id") @db.VarChar(191)
+  status        ItAssetState  @default(available)
+  version       Int           @default(1) @db.UnsignedInt
+  specs         Json?
+  purchasedOn   DateTime?     @map("purchased_on") @db.Date
+  warrantyUntil DateTime?     @map("warranty_until") @db.Date
+  notes         String        @default("") @db.VarChar(1000)
+  createdAt     DateTime      @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt     DateTime      @updatedAt @map("updated_at") @db.DateTime(3)
+  category      ItCategory    @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  location      ItLocation    @relation(fields: [locationId], references: [id], onDelete: Restrict)
+  custodian     ItCustodian?  @relation(fields: [custodianId], references: [id], onDelete: Restrict)
+  assignments   ItAssignment[]
+  repairs       ItRepair[]
+  photos        ItPhoto[]
+  @@index([status, updatedAt, id])
+  @@index([categoryId, locationId])
+  @@map("it_assets")
+}
+
+model ItAssignment {
+  id          String      @id @default(cuid()) @db.VarChar(191)
+  assetId     String      @map("asset_id") @db.VarChar(191)
+  custodianId String      @map("custodian_id") @db.VarChar(191)
+  assignedAt  DateTime    @default(now()) @map("assigned_at") @db.DateTime(3)
+  returnedAt  DateTime?   @map("returned_at") @db.DateTime(3)
+  note        String      @default("") @db.VarChar(500)
+  asset       ItAsset     @relation(fields: [assetId], references: [id], onDelete: Restrict)
+  custodian   ItCustodian @relation(fields: [custodianId], references: [id], onDelete: Restrict)
+  @@index([assetId, returnedAt])
+  @@map("it_assignments")
+}
+
+model ItRepair {
+  id         String    @id @default(cuid()) @db.VarChar(191)
+  assetId    String    @map("asset_id") @db.VarChar(191)
+  issue      String    @db.VarChar(1000)
+  vendor     String    @db.VarChar(120)
+  resolution String    @default("") @db.VarChar(1000)
+  openedAt   DateTime  @default(now()) @map("opened_at") @db.DateTime(3)
+  closedAt   DateTime? @map("closed_at") @db.DateTime(3)
+  asset      ItAsset   @relation(fields: [assetId], references: [id], onDelete: Restrict)
+  @@index([assetId, closedAt])
+  @@map("it_repairs")
+}
+
+model ItPhoto {
+  id         String       @id @default(cuid()) @db.VarChar(191)
+  assetId    String       @map("asset_id") @db.VarChar(191)
+  storageKey String?      @unique @map("storage_key") @db.VarChar(80)
+  state      ItPhotoState @default(PENDING)
+  mime       String       @default("image/webp") @db.VarChar(40)
+  size       Int          @default(0) @db.UnsignedInt
+  createdAt  DateTime     @default(now()) @map("created_at") @db.DateTime(3)
+  asset      ItAsset      @relation(fields: [assetId], references: [id], onDelete: Restrict)
+  @@index([assetId, state])
+  @@map("it_photos")
+}
+
+model ItAuditEvent {
+  id        String   @id @default(cuid()) @db.VarChar(191)
+  actorId   String   @map("actor_id") @db.VarChar(191)
+  action    String   @db.VarChar(64)
+  targetId  String   @map("target_id") @db.VarChar(191)
+  details   Json
+  createdAt DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  actor     User     @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  @@index([createdAt, id])
+  @@index([targetId, createdAt])
+  @@map("it_audit_events")
+}
+
+model ItMutationReceipt {
+  actorId String @map("actor_id") @db.VarChar(191)
+  key String @db.Char(36)
+  digest String @db.Char(64)
+  result Json
+  createdAt DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  @@id([actorId, key])
+  @@map("it_mutation_receipts")
 }

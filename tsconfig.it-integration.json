@@ -1,0 +1,5 @@
+{
+  "extends": "./tsconfig.test.json",
+  "compilerOptions": { "outDir": ".it-test-build" },
+  "include": ["tests/it-integration.test.ts"]
+}

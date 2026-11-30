@@ -10,5 +10,5 @@
     "rootDir": ".",
     "outDir": ".test-build"
   },
-  "include": ["src/modules/identity/users.ts", "src/modules/identity/users-http.ts", "src/modules/identity/users-csv.ts", "src/app/login/remembered-email.ts", "tests/users.test.ts", "tests/users-csv.test.ts", "tests/remembered-email.test.ts"]
+  "include": ["src/modules/identity/users.ts", "src/modules/identity/users-http.ts", "src/modules/identity/users-csv.ts", "src/app/login/remembered-email.ts", "tests/users.test.ts", "tests/users-csv.test.ts", "tests/remembered-email.test.ts", "tests/asset-preview.test.ts", "tests/it-domain.test.ts", "tests/it-image-store.test.ts", "tests/it-http.test.ts"]
 }

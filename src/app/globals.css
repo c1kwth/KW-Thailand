@@ -151,6 +151,15 @@
   --noise-opacity: 0.20;
 }
 
+/* IT-only identity, approved 2026-11-17. Neutral surfaces remain shared. */
+.it-workspace {
+  --primary: #38bdf8;
+  --primary-foreground: #082334;
+  --ring: #7dd3fc;
+  --sidebar-primary: #163647;
+  --sidebar-primary-foreground: #a5e4ff;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

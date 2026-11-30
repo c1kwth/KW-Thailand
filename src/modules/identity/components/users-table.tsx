@@ -12,6 +12,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { UserListItem } from "../users";
 import { usersToCsv } from "../users-csv";
+import { UserModuleAccess } from "./user-module-access";
 
 export const roleLabels = { SUPER_ADMIN: "Super Admin", USER: "User" } satisfies Record<UserListItem["role"], string>;
 export const statusLabels = { ACTIVE: "ใช้งานอยู่", PENDING: "รออนุมัติ", DISABLED: "ระงับการใช้งาน" } satisfies Record<UserListItem["status"], string>;
@@ -59,7 +60,7 @@ export function UsersTable({ items, total, page, pageSize }: { items: UserListIt
       <span className="text-xs text-muted-foreground">แสดง {items.length.toLocaleString("th-TH")} รายการในหน้านี้</span>
     </div>
     <Table className="min-w-[720px]">
-      <TableCaption className="sr-only">รายชื่อบัญชี Workspace แบบอ่านอย่างเดียว เลือกได้เฉพาะรายการในหน้านี้ การกำหนดสิทธิ์โมดูลยังไม่เปิดใช้งาน</TableCaption>
+      <TableCaption className="sr-only">รายชื่อบัญชี Workspace เลือกรายละเอียดบัญชีเพื่อจัดการสิทธิ์ IT เลือกแถวได้เฉพาะรายการในหน้านี้</TableCaption>
       <TableHeader className="bg-muted/40">
         <TableRow>
           <TableHead scope="col" className="w-12 pl-5">
@@ -70,7 +71,7 @@ export function UsersTable({ items, total, page, pageSize }: { items: UserListIt
           <TableHead scope="col">ผู้ใช้งาน / User</TableHead>
           <TableHead scope="col">บทบาท / Role</TableHead>
           <TableHead scope="col">สถานะ / Status</TableHead>
-          <TableHead scope="col">Module Access<span className="sr-only"> ยังไม่มีข้อมูล เนื่องจากการกำหนดสิทธิ์โมดูลยังไม่เปิดใช้งาน</span></TableHead>
+          <TableHead scope="col">Module Access</TableHead>
           <TableHead scope="col" className="pr-5 text-right">รายละเอียด</TableHead>
         </TableRow>
       </TableHeader>
@@ -108,17 +109,17 @@ export function UsersTable({ items, total, page, pageSize }: { items: UserListIt
               </Badge>
             </TableCell>
             <TableCell>
-              <Badge variant="secondary" className="text-muted-foreground">ยังไม่มีข้อมูลสิทธิ์</Badge>
+              <Badge variant="secondary" className="text-muted-foreground">{item.role === "SUPER_ADMIN" ? "จัดการ IT ตามบทบาท" : "ดูสิทธิ์ IT ในรายละเอียด"}</Badge>
             </TableCell>
             <TableCell className="pr-5 text-right">
               <Dialog>
                 <DialogTrigger render={<Button variant="ghost" size="icon" aria-label={`ดูรายละเอียด ${item.email}`} />}>
                   <Eye aria-hidden="true" />
                 </DialogTrigger>
-                <DialogContent className="sm:max-w-md">
+                <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-md">
                   <DialogHeader>
                     <DialogTitle>รายละเอียดผู้ใช้งาน</DialogTitle>
-                    <DialogDescription>ข้อมูลบัญชีที่โหลดมาในหน้านี้ สำหรับดูเท่านั้น</DialogDescription>
+                    <DialogDescription>ข้อมูลบัญชีและการกำหนดสิทธิ์เข้าโมดูล</DialogDescription>
                   </DialogHeader>
                   <dl className="grid gap-4 text-sm">
                     {[["ชื่อ", item.name || "ไม่ระบุชื่อ"], ["อีเมล", item.email], ["บทบาท", roleLabels[item.role]], ["สถานะ", statusLabels[item.status]], ["รหัสบัญชี", item.id]].map(([label, value]) => (
@@ -128,6 +129,7 @@ export function UsersTable({ items, total, page, pageSize }: { items: UserListIt
                       </div>
                     ))}
                   </dl>
+                  <UserModuleAccess user={item} />
                 </DialogContent>
               </Dialog>
             </TableCell>

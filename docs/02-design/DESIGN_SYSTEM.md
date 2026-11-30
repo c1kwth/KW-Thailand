@@ -16,6 +16,16 @@ Use the attached **Black Hole** reference as an artistic language: granular anal
 
 ## 2. Palette / Semantic tokens
 
+### IT module accent (approved 2026-11-17)
+
+The IT UI preview uses a restrained blue/cyan identity on the shared dark neutral surfaces, per the user's explicit request. `.it-workspace` in `src/app/globals.css` scopes overrides for primary, primary foreground, focus ring and selected sidebar colors to IT only. Agent, HR and Workspace Core retain their existing tokens. This is an exception to the earlier monochrome-only module direction, not permission for arbitrary per-component palettes. Dialog portals retain neutral shared surfaces and semantic status colors. No theme switcher is added.
+
+Follow-up: IT uses a compact heading/action bar rather than a hero, compact metric cards, an inline search plus Filter dropdown, and a module-specific sidebar with Home as the sole link back to the global workspace. Dashboard and each IT task have separate routes. The module navigation repeats the scoped accent class within the mobile drawer so the active menu retains its IT identity after portal rendering. The long preview disclaimer is removed; a small UI Preview badge remains.
+
+Further accepted refinements: page heading/action live in the top app bar, with a smaller breadcrumb; creation is reached through buttons, not a sidebar entry. Filters are multi-select checkbox dropdowns. Date controls use the shared shadcn Calendar/Popover Date Picker composition (no native date inputs remain); use the shared shadcn control layer for any future time fields. Asset images use a keyboard-accessible picker/dropzone with local previews, remove actions and explicit errors. No native file-input chrome is presented as the primary UI.
+
+Implementation and component boundaries: [IT UI preview](../04-development/IT_UI_PREVIEW.md).
+
 Reference artistic gray scale: `#E6E6E6`, `#858585`, `#4A4A4A`, `#272727`, `#0B0B0B`.
 
 | Token | Light | Dark | Purpose |

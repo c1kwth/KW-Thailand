@@ -25,7 +25,28 @@
 
 NextAuth.js owns the `/api/auth/*` callbacks and session endpoints. The custom staff login UI is `/login`; password reset and account linking are not implemented. Do not create a parallel auth API casually.
 
-The current implemented account model has exactly one role per account, `SUPER_ADMIN` or `USER`. The accepted three-role target adds `ADMIN`, but its schema and authorization rollout are deferred to a separate complete slice. See `docs/03-architecture/RBAC_MATRIX.md`. Module grants are separate. Do not implement the legacy role-set draft above without replacing its contract and reviewing the mutation policy.
+The current account model has exactly one role per account, `SUPER_ADMIN` or `USER`. The latest IT decision retains these two roles and supersedes the historical three-role proposal. See `docs/03-architecture/RBAC_MATRIX.md`. Module grants are separate. Do not implement the legacy role-set draft above without replacing its contract and reviewing the mutation policy.
+
+## IT asset backend contract (2026-11-18)
+
+All `/api/it/*` routes resolve the server session and current active account. `READ` is the minimum for reads. `MANAGE` is required for business mutations, image uploads and exports; only `SUPER_ADMIN` lists or changes grants. Success/error envelopes match the user-directory convention. Responses, including files and errors, use `private, no-store` and request IDs. Public registration and System Access are excluded.
+
+| Method | Route | Contract |
+| --- | --- | --- |
+| GET | `/api/it/bootstrap` | Global summary, first 200 entries per reference catalog, catalog totals, recent 30 activities and 50 repairs with total. These are bounded snapshots, not complete historical lists. |
+| GET | `/api/it/assets` | Bounded asset page with `q`, repeated `category`, `location`, `status`, `page`, `pageSize`, `direction`. IDs are references, not display names. |
+| GET | `/api/it/assets/:id` | Asset and up to 100 entries per history kind, with `historyTruncated`. |
+| GET | `/api/it/catalogs` | `kind=category|location|custodian`, `q`, `page`, `pageSize`. Archived records remain visible. |
+| GET | `/api/it/models` | Up to 20 existing models for the specified `brand`. New model text remains valid. |
+| GET | `/api/it/grants` | SUPER_ADMIN-only paginated USER grant directory. Optional `userId` selects one exact account for the user-details module-access editor. Rejects duplicate/empty/oversize IDs; existing `q`, `page` and `pageSize` remain supported. |
+| POST | `/api/it/commands` | Closed strict command union from `domain.ts`; requires exact same Origin, JSON, body at most 64 KiB and `Idempotency-Key` UUID. |
+| POST | `/api/it/assets/:id/photos` | Raw image bytes at most 8 MiB. Maximum 5 pending/ready photos. JPEG/PNG/WebP are decoded, resized and normalized to private WebP. |
+| GET | `/api/it/photos/:id` | Authorized READY image bytes; not a public URL. |
+| GET | `/api/it/reports` | `kind=assets|assignments|repairs` plus asset filters. MANAGE only. Exports all matching rows, not just the visible page. Rejects over 10,000 rows. Formula-safe UTF-8 BOM CSV, with export audit. |
+
+Asset pages default to 25 rows and accept page sizes 5, 25, 50 or 100. Page numbers are bounded to 1 through 9999. Unknown/duplicate scalar filters are rejected. Lifecycle and metadata mutations require `expectedVersion`; stale/conflicting writes return `409`. A retry with identical command and key returns its persisted receipt after reauthorization. Reusing that key with a different command returns `409`. Actor IDs and roles never come from command input.
+
+Storage/migration acceptance and production restrictions are documented in `IT_ASSET_IMPLEMENTATION.md` and the diary. Route existence is not deployment evidence.
 
 ## Read-only user-directory contract
 

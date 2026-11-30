@@ -5,3 +5,7 @@ node_modules
 npm-debug.log*
 Dockerfile*
 .dockerignore
+.workspace-data
+Storage
+.test-build
+.it-test-build

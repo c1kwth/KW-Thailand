@@ -1,5 +1,5 @@
-import { ModulePlaceholder } from "@/components/layout/module-placeholder";
+import { ItPreviewPage } from "@/modules/it-access/components/it-preview-page";
 
 export default function ItAccessPage() {
-  return <ModulePlaceholder section="it-access" title="IT Access" />;
+  return <ItPreviewPage view="dashboard" />;
 }
